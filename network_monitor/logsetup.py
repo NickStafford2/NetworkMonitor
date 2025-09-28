@@ -4,7 +4,8 @@ from pathlib import Path
 from .timeutil import now
 
 # Logging directory (relative to project root)
-LOGS_DIR: Path = Path(__file__).resolve().parent / "logs"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+LOGS_DIR = PROJECT_ROOT / "logs"
 
 
 # Generate a timestamped log file name
