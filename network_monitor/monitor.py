@@ -8,6 +8,7 @@ from .config import INTERVAL_SECONDS, TARGETS
 from .logsetup import setup_logging
 from .timeutil import now
 from .net import ping, traceroute
+from .outages import OutageTracker
 
 
 @dataclass
@@ -24,6 +25,7 @@ StatusMap = dict[str, TargetStatus]
 @dataclass
 class WatchState:
     last_all_ok: bool | None = None  # None at start, then True/False
+    prev_ok_by_target: dict[str, bool] | None = None
 
 
 def check_targets(targets: dict[str, str]) -> tuple[StatusMap, bool]:
@@ -97,6 +99,33 @@ def handle_failures(statuses: StatusMap, state: WatchState) -> None:
     state.last_all_ok = False
 
 
+def _update_outage_transitions(
+    tracker: OutageTracker, state: WatchState, statuses: StatusMap
+) -> None:
+    """
+    Compare current OK/FAIL to previous values and emit outage START/END records.
+    """
+    if state.prev_ok_by_target is None:
+        state.prev_ok_by_target = {}
+        # Initialize from any open outages found on disk:
+        for name, st in statuses.items():
+            # If tracker already has an active outage for this target, set previous ok=False
+            prev_ok = name not in tracker.active
+            state.prev_ok_by_target[name] = prev_ok
+
+    # Process transitions
+    for name, st in statuses.items():
+        prev_ok = state.prev_ok_by_target.get(name, True)
+        now_ok = st.ok
+        if prev_ok and not now_ok:
+            # OK -> FAIL
+            tracker.start_outage(target=name, host=st.host)
+        elif (not prev_ok) and now_ok:
+            # FAIL -> OK
+            tracker.end_outage(target=name)
+        state.prev_ok_by_target[name] = now_ok
+
+
 def sleep_to_cadence(start_ts: float, interval_s: float) -> None:
     elapsed = time.monotonic() - start_ts
     time.sleep(max(0.0, interval_s - elapsed))
@@ -105,12 +134,14 @@ def sleep_to_cadence(start_ts: float, interval_s: float) -> None:
 def main() -> None:
     setup_logging()
     state = WatchState()
+    tracker = OutageTracker()
 
     try:
         while True:
             cycle_start = time.monotonic()
 
             statuses, any_fail = check_targets(TARGETS)
+            _update_outage_transitions(tracker, state, statuses)
 
             if not any_fail:
                 log_success_cycle(statuses, state)
