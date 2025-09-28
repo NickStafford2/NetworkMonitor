@@ -45,14 +45,15 @@ def check_targets(targets: dict[str, str]) -> tuple[StatusMap, bool]:
 
 def log_success_cycle(statuses: StatusMap, state: WatchState) -> None:
     """Log a single concise success line and 'RESTORED' transition if applicable."""
+    ts = now()
     lat_str = ", ".join(
         f"{name}={st.latency}ms" if st.latency is not None else f"{name}=ok"
         for name, st in statuses.items()
     )
-    logging.info(f"{now()} | OK | all targets reachable | {lat_str}")
+    logging.info(f"{ts} | OK | all targets reachable | {lat_str}")
 
     if state.last_all_ok is False:
-        logging.info(f"{now()} | RESTORED | connectivity restored to all targets")
+        logging.info(f"{ts} | RESTORED | connectivity restored to all targets")
 
     state.last_all_ok = True
 
@@ -64,32 +65,33 @@ def handle_failures(statuses: StatusMap, state: WatchState) -> None:
       - Retry ping once
       - If still failing, run traceroute and log output
     """
-    logging.info(f"{now()} | ISSUE | one or more targets unreachable")
+    ts = now()
+    logging.info(f"{ts} | ISSUE | one or more targets unreachable")
 
     for name, st in statuses.items():
         if st.ok:
             continue
 
-        logging.info(f"{now()} | FAIL  | {name} ({st.host}) | initial ping failed")
+        logging.info(f"{ts} | FAIL  | {name} ({st.host}) | initial ping failed")
 
         ok2, latency2, _ = ping(st.host)
         if ok2:
             latency_str = f"{latency2}ms" if latency2 is not None else "n/a"
             logging.info(
-                f"{now()} | RETRY | {name} ({st.host}) reachable on retry | latency={latency_str}"
+                f"{ts} | RETRY | {name} ({st.host}) reachable on retry | latency={latency_str}"
             )
             # Mark as success for subsequent state if all others are OK next loop
         else:
             logging.info(
-                f"{now()} | RETRY | {name} ({st.host}) still failing; running traceroute..."
+                f"{ts} | RETRY | {name} ({st.host}) still failing; running traceroute..."
             )
             trc_code, trc_out, trc_err = traceroute(st.host)
             if trc_code == 0 and trc_out:
                 for line in trc_out.splitlines():
-                    logging.info(f"{now()} | TRACE | {name} | {line}")
+                    logging.info(f"{ts} | TRACE | {name} | {line}")
             else:
                 logging.info(
-                    f"{now()} | TRACE | {name} | traceroute error: {trc_err or 'non-zero exit'}"
+                    f"{ts} | TRACE | {name} | traceroute error: {trc_err or 'non-zero exit'}"
                 )
 
     state.last_all_ok = False
