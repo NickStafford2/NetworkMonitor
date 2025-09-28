@@ -1,0 +1,5 @@
+2025-09-28 02:41:32 | watcher started | log: /home/nick/Projects/network_monitor/network_monitor/logs/network_monitor_2025-09-28 02:41:32.log
+2025-09-28 02:41:32 | OK | all targets reachable | router=0.37ms, nat_upstream=10.8ms, google=14.4ms
+2025-09-28 02:41:37 | OK | all targets reachable | router=0.372ms, nat_upstream=11.0ms, google=14.8ms
+2025-09-28 02:41:42 | OK | all targets reachable | router=0.359ms, nat_upstream=11.0ms, google=14.4ms
+2025-09-28 02:41:47 | watcher stopped by user

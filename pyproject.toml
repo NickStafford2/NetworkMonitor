@@ -1,0 +1,19 @@
+[project]
+name = "network-monitor"
+version = "0.1.0"
+description = "Simple connectivity watcher that pings router, upstream, and Google, logging failures with traceroute."
+authors = [{ name = "Nicholas Stafford", email = "ngstafford1@gmail.com" }]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+# console script entry point
+[project.scripts]
+network-monitor = "network_monitor.monitor:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
