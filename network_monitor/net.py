@@ -48,11 +48,11 @@ def ping(host: str) -> Tuple[bool, float | None, str]:
     if code != 0:
         return False, None, out or err
 
-    latency = parse_latency(out)
+    latency = _parse_latency(out)
     return True, latency, out
 
 
-def parse_latency(ping_output: str) -> float | None:
+def _parse_latency(ping_output: str) -> float | None:
     """
     Extract the latency (in ms) from ping command output.
 
